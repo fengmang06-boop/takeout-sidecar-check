@@ -2,7 +2,7 @@
 
 ## Before you combine ZIP parts
 
-**[Check repeated paths in your browser](https://frametally.comet-mink-8698.chatgpt.site/check-zips?utm_source=github&utm_campaign=paths)** or download [check-zips.html](check-zips.html) and open it offline. Pick all independent parts from one export at once. No signup, extraction or file upload. This is useful when two export series use the same exact path for different files, as reported in [immich-go #1473](https://github.com/simulot/immich-go/issues/1473).
+**[Check repeated paths in your browser](https://proofroll.comet-mink-8698.chatgpt.site/check-zips?utm_source=github&utm_campaign=paths)** or download [check-zips.html](check-zips.html) and open it offline. Pick all independent parts from one export at once. No signup, extraction or file upload. This is useful when two export series use the same exact path for different files, as reported in [immich-go #1473](https://github.com/simulot/immich-go/issues/1473).
 
 The screen reads the ZIP central directories and groups exact paths, including JSON. Different recorded sizes or CRCs are reasons to inspect both copies. A matching CRC is insufficient to establish equality. Extract the parts separately and compare actual bytes before removing anything. Case-only differences, renamed paths and different folders are out of scope. Limit 500,000 entries total and 128 MiB directory data per ZIP.
 
@@ -42,8 +42,10 @@ This only reads the ZIP directory and prints groups with more than one media ent
 
 Run `python test_check.py`. The test uses synthetic filenames, including an example with three originals, an edit and four sidecars. A match in the list means “inspect this group”, not that the export is broken. Truncated names, localized suffixes and unsupported media extensions can be missed. Always keep backups.
 
-[Try the interactive example](https://frametally.comet-mink-8698.chatgpt.site/check-dates?utm_source=github&utm_campaign=numbering) to see how the time evidence changes the candidates.
+[Try the interactive example](https://proofroll.comet-mink-8698.chatgpt.site/check-dates?utm_source=github&utm_campaign=numbering) to see how the time evidence changes the candidates.
 
 ## Disclosure
 
-I publish FrameTally, a [separate $9 Windows application](https://frametally.comet-mink-8698.chatgpt.site/?utm_source=github&utm_campaign=numbering). It can save groups with their original JSON files, compare JPEG capture times and verify local copies by content. The script above works independently. Neither project is affiliated with Google or Immich.
+We publish [Proofroll Pro for $9](https://proofroll.comet-mink-8698.chatgpt.site/?utm_source=github&utm_campaign=paths#get). [Compare your Takeout files with a local backup for free](https://proofroll.comet-mink-8698.chatgpt.site/checker?utm_source=github&utm_campaign=paths) first. If you only need a list, keep the free report. Pro can copy unmatched originals in batches. The optional Windows edition is sold separately.
+
+The Python and HTML checks here run independently. The original Python filename is retained for compatibility. No affiliation with Google or Immich.

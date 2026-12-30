@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Check for conflicting paths across Google Photos Takeout ZIPs | FrameTally</title>
+<title>Check for conflicting paths across Google Photos Takeout ZIPs | Proofroll</title>
 <meta name="description" content="Before merging Google Takeout ZIPs, find exact paths with different file sizes or CRCs across parts. Free browser tool with local processing and a downloadable report.">
 <style>
 *{box-sizing:border-box}body{margin:0 auto;background:#f7f8f3;color:#153d34;font:16px/1.55 system-ui,sans-serif;max-width:965px;padding:0 5vw 50px}
@@ -7,7 +7,7 @@ nav,section,header{padding:22px 0}nav,.actions{display:flex;gap:16px;align-items
 button,.btn{font:bold 16px system-ui;cursor:pointer;border-radius:10px;border:1px solid #125b48;background:transparent;padding:12px 18px;color:#125b48;text-decoration:none}
 .primary,.btn{background:#116b55;color:white}button:disabled{opacity:.6}#state{font-weight:600}#report{overflow-wrap:anywhere}details{padding:12px 0;border-top:1px solid #d1dfd9}summary{cursor:pointer;font-weight:600}code{display:block;font-size:14px;padding:6px 0}#help{border-top:1px solid #bdd1c7}#help .actions{margin:18px 0}#report p{background:#e2f5e9;padding:14px;border-radius:10px}.actions{margin-bottom:12px}#save{margin-top:10px}#state:empty{display:none}
 </style>
-<nav><a href="https://frametally.comet-mink-8698.chatgpt.site/?utm_source=github&amp;utm_campaign=offline">FrameTally</a><a href="https://frametally.comet-mink-8698.chatgpt.site/check-dates?utm_source=github&amp;utm_campaign=offline">Check sample dates ↗</a></nav>
+<nav><a href="https://proofroll.comet-mink-8698.chatgpt.site/?utm_source=github&amp;utm_campaign=offline">Proofroll</a><a href="https://proofroll.comet-mink-8698.chatgpt.site/check-dates?utm_source=github&amp;utm_campaign=offline">Check sample dates ↗</a></nav>
 <header><strong>FREE TOOL &nbsp; / &nbsp; GOOGLE PHOTOS TAKEOUT</strong>
 <h1>Same path, different photos?</h1><p>Check before extracting multiple ZIPs into one folder. See which photos, videos and JSON records share a path but disagree in size or checksum.</p></header>
 <article><div class="actions"><input id="files" type="file" multiple accept=".zip" hidden><button id="choose" class="primary">Choose ZIPs</button><button id="sample">Try two sample ZIP listings</button></div>
@@ -16,8 +16,8 @@ button,.btn{font:bold 16px system-ui;cursor:pointer;border-radius:10px;border:1p
 <section id="help"><strong>WHAT TO DO NEXT</strong><h2>Keep the archive name with every copy.</h2>
 <p>Extract each part to its own folder. If a path repeats with different sizes or CRCs, keep both files and their original sidecars. Check the capture dates before import. A matching size and CRC still needs a byte comparison before you treat copies as identical.</p>
 <p>For a few files on Windows, run <code>Get-FileHash -LiteralPath '.\part1\IMG.JPG', '.\part2\IMG.JPG' -Algorithm SHA256</code>in PowerShell with your own paths. Different hashes mean different bytes.</p>
-<p><b>Checking a whole backup?</b> FrameTally for Windows x64 compares ZIP originals against a local folder by SHA-256, saves missing copies separately and helps review JPEG dates. It cannot inspect a remote Immich server or automatically fix metadata.</p>
-<div class="actions"><a href="https://frametally.comet-mink-8698.chatgpt.site/?utm_source=github&amp;utm_campaign=offline" class="btn">See FrameTally · $9 once</a><a href="https://frametally.comet-mink-8698.chatgpt.site/demo?utm_source=github&amp;utm_campaign=offline">Open sample report</a></div>
+<p><b>Checking a whole backup?</b> Proofroll for Windows x64 compares ZIP originals against a local folder by SHA-256, saves missing copies separately and helps review JPEG dates. It cannot inspect a remote Immich server or automatically fix metadata.</p>
+<div class="actions"><a href="https://proofroll.comet-mink-8698.chatgpt.site/?utm_source=github&amp;utm_campaign=offline#get" class="btn">See Proofroll plans from $9</a><a href="https://proofroll.comet-mink-8698.chatgpt.site/windows-demo?utm_source=github&amp;utm_campaign=offline">Open sample report</a></div>
 <small>Exact paths only, including case. Album and year folders are separate. This screen cannot flag every Windows naming conflict, prove media integrity or detect shifted JSON numbers. Common media extensions and JSON only. No split volumes or encrypted archives. Use the <a href="https://github.com/fengmang06-boop/takeout-sidecar-check">free source and offline version</a> to inspect locally. Reports include private paths.</small></section>
 <script>
 "use strict"
