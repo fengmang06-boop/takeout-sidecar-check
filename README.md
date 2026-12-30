@@ -20,6 +20,10 @@ In a fresh directory, run `python make_fixture.py`. Select both generated ZIPs t
 
 These are test bytes for ZIP listings only. They cannot be imported as photos. The report contains private file paths if run on a real library. Keep it local.
 
+### Test dates with decodable JPEGs
+
+With Pillow installed, run `python series_jpeg.py new-test-folder`. The script creates baseline and swapped pairs of ZIPs in a **new** directory and writes the expected SHA-256 to UTC timestamp mapping. The two 96 × 64 JPEGs have opposite light/dark halves, equal lengths and no EXIF dates. In the baseline, the left-dark image belongs to Jan 1 and the left-light image to Jul 1, 2024 at 12:00 UTC. In the negative control, only the JSON assignments change. The script checks both ZIP orders against the original mapping. It makes no server requests. This tests your comparison method. It does not run an importer or claim to fix its matching.
+
 ## Check numbering inside folders
 
 When a folder contains IMG.jpg and IMG(1).jpg, a file named IMG.jpg.supplemental-metadata(1).json can look like an obvious match. An extra JSON record can shift the counters. [A real example from an importer issue](https://github.com/simulot/immich-go/issues/1546) inspired this small read-only checker.
