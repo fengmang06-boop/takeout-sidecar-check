@@ -6,13 +6,25 @@
 nav,section,header{padding:22px 0}nav,.actions{display:flex;gap:16px;align-items:center;flex-wrap:wrap}nav{justify-content:space-between;border-bottom:1px solid #bdd1c7}nav a:first-child{font-size:20px;text-decoration:none;font-weight:800}a{color:#105e50}header{padding-top:44px}h1{font-size:clamp(34px,5vw,56px);line-height:1.04;letter-spacing:-.048em;margin:15px 0 18px}h2{line-height:1.2}p{max-width:72ch;margin:10px 0}small{display:block;color:#436256;font-size:14px}strong{font-size:12px;letter-spacing:.13em}article{padding:22px;border:1px solid #b6d8c4;border-radius:18px;background:white;margin-bottom:18px}
 button,.btn{font:bold 16px system-ui;cursor:pointer;border-radius:10px;border:1px solid #125b48;background:transparent;padding:12px 18px;color:#125b48;text-decoration:none}
 .primary,.btn{background:#116b55;color:white}button:disabled{opacity:.6}#state{font-weight:600}#report{overflow-wrap:anywhere}details{padding:12px 0;border-top:1px solid #d1dfd9}summary{cursor:pointer;font-weight:600}code{display:block;font-size:14px;padding:6px 0}#help{border-top:1px solid #bdd1c7}#help .actions{margin:18px 0}#report p{background:#e2f5e9;padding:14px;border-radius:10px}.actions{margin-bottom:12px}#save{margin-top:10px}#state:empty{display:none}
+
+#series{padding:15px;margin:12px 0;background:#e2f5e9;border-radius:12px;overflow-wrap:anywhere}
+#series.review{background:#fff2da;color:#6b3509}
+#series b{display:block;margin-bottom:8px}
+#series small{margin:8px 0 0;color:inherit}
+#expected{width:8rem;display:block;font:inherit;padding:7px 9px;border:1px solid #749688;border-radius:8px;margin:5px 0}
+label[for=expected]{display:block;font-weight:600;margin:0 0 8px}
+article .actions{margin:18px 0 10px}
+body{overflow-wrap:anywhere}button,.btn{max-width:100%}
 </style>
 <nav><a href="https://proofroll.comet-mink-8698.chatgpt.site/?utm_source=github&amp;utm_campaign=offline">Proofroll</a><a href="https://proofroll.comet-mink-8698.chatgpt.site/check-dates?utm_source=github&amp;utm_campaign=offline">Check sample dates ↗</a></nav>
 <header><strong>FREE TOOL &nbsp; / &nbsp; GOOGLE PHOTOS TAKEOUT</strong>
 <h1>Same path, different photos?</h1><p>Check before extracting multiple ZIPs into one folder. See which photos, videos and JSON records share a path but disagree in size or checksum.</p></header>
-<article><div class="actions"><input id="files" type="file" multiple accept=".zip" hidden><button id="choose" class="primary">Choose ZIPs</button><button id="sample">Try two sample ZIP listings</button></div>
-<small>Select independent ZIPs from one export together. The listings stay in this tab. No extraction, uploads or account. On the hosted page we count visits and actions without filenames, sizes or results.</small>
-<p role="status" id="state"></p><div id="report"></div><button id="save" hidden>Save local report (.json)</button></article>
+<article><label for="expected">ZIP count on your download page (optional)</label>
+<input type="text" inputmode="numeric" id="expected" aria-describedby="hint" autocomplete="off" placeholder="e.g. 12">
+<small id="hint">Use the total for one export. We check names ending in -001.zip, -002.zip and so on. You can edit the total after scanning.</small>
+<div class="actions"><input id="files" type="file" multiple accept=".zip" hidden><button id="choose" class="primary">Choose ZIPs</button><button id="sample">Try two sample ZIP listings</button></div>
+<small>Select independent ZIPs from one export together. The listings stay in this tab. No extraction, uploads or account. This downloaded copy works offline.</small>
+<p role="status" id="state"></p><div id="series" hidden aria-live="polite"></div><div id="report"></div><button id="save" hidden>Save local report (.json) · includes filenames</button></article>
 <section id="help"><strong>WHAT TO DO NEXT</strong><h2>Keep the archive name with every copy.</h2>
 <p>Extract each part to its own folder. If a path repeats with different sizes or CRCs, keep both files and their original sidecars. Check the capture dates before import. A matching size and CRC still needs a byte comparison before you treat copies as identical.</p>
 <p>For a few files on Windows, run <code>Get-FileHash -LiteralPath '.\part1\IMG.JPG', '.\part2\IMG.JPG' -Algorithm SHA256</code>in PowerShell with your own paths. Different hashes mean different bytes.</p>
@@ -86,22 +98,83 @@ function group(input){
  }
  return result.sort((a,b)=>Number(a.reason==='Same size and CRC')-Number(b.reason==='Same size and CRC'))
 }
+// Presence of a numbered filename is evidence only about the selected set.
+function checkSeries(names,value){
+ const series=new Map(),unknown=[]
+ for(const name of names){
+  const m=/^(.+)-([0-9]{3,6})\.zip$/i.exec(name)
+  if(!m||Number(m[2])===0){unknown.push(name);continue}
+  if(!series.has(m[1]))series.set(m[1],new Map())
+  const seen=series.get(m[1]),n=Number(m[2])
+  seen.set(n,(seen.get(n)||0)+1)
+ }
+ const warnings=[]
+ let expected=null
+ if(series.size>1)warnings.push('Several filename prefixes found. Compare each series with its own download list.')
+ if(unknown.length)warnings.push(unknown.length+' unrecognized filename(s). Check renamed files and browser copies against your download list.')
+ if(value){
+  if(!/^[1-9]\d{0,5}$/.test(value))warnings.push('Enter a whole number from 1 to 999999. The total was ignored.')
+  else if(series.size!==1||unknown.length)warnings.push('Total ignored. Select one numbered series with no unrecognized names.')
+  else expected=Number(value)
+ }
+ const groups=[]
+ for(const [prefix,seen] of series){
+  const sorted=Array.from(seen.keys()).sort((a,b)=>a-b)
+  const highest=sorted[sorted.length-1],gaps=[],duplicates=[]
+  let start=1
+  for(const n of sorted){
+   if(n>start)gaps.push([start,n-1])
+   if(seen.get(n)>1)duplicates.push(n)
+   start=n+1
+  }
+  if(expected>=start)gaps.push([start,expected])
+  if(expected&&highest>expected)warnings.push('A selected number exceeds your total. Check the export and the number you entered.')
+  groups.push({prefix,highest,unique:seen.size,gaps,duplicates})
+ }
+ if(!expected)warnings.push('Without a usable total, missing files after the highest number cannot be detected.')
+ return {expected,groups,unknown,warnings}
+}
+let chosenNames=[],numbering=null
+function renderSeries(){
+ const panel=get('series')
+ panel.replaceChildren()
+ if(!chosenNames.length){panel.hidden=true;numbering=null;return}
+ const input=get('expected')
+ numbering=checkSeries(chosenNames,input.value.trim())
+ const {groups,warnings}=numbering
+ const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;panel.append(el)}
+ const issues=groups.some(g=>g.gaps.length||g.duplicates.length)||warnings.length
+ panel.classList.toggle('review',Boolean(issues))
+ panel.hidden=false
+ add('b',issues?'Review ZIP numbers before merging':'All expected numbers are present')
+ for(const g of groups.slice(0,12)){
+  const ranges=g.gaps.slice(0,12).map(([a,b])=>a===b?String(a):a+'–'+b).join(', ')
+  add('div',g.prefix+' · '+g.unique+' unique numbers · highest '+g.highest)
+  if(ranges)add('div','Numbers absent from selection · '+ranges+(g.gaps.length>12?' …':''))
+  if(g.duplicates.length)add('div','Repeated numbers · '+g.duplicates.slice(0,12).join(', ')+(g.duplicates.length>12?' …':''))
+ }
+ if(groups.length>12)add('div','Showing 12 series. Save the report to see every range.')
+ for(const line of warnings)add('div',line)
+ add('small','Check the original export list. Names alone cannot verify the contents of a ZIP.')
+}
+get('expected').addEventListener('input',renderSeries)
+
 const state=get('state'),save=get('save'),report=get('report')
 let results=[]
-function clearView(){report.replaceChildren();state.textContent='';save.hidden=true;results=[]}
+function clearView(){chosenNames=[];renderSeries();report.replaceChildren();state.textContent='';save.hidden=true;results=[]}
 function show(items,example){
  results=group(items)
  const different=results.filter(x=>x.reason!=='Same size and CRC').length
  state.textContent=(example?'Sample · ':'')+items.length.toLocaleString()+' media and JSON entries · '+results.length+' repeated paths · '+different+' with differences'
  const note=document.createElement('p')
- note.textContent=different?'Keep every version of the flagged files. Archive details below.':'No size or CRC differences found in repeated paths. This cannot confirm that your backup is complete.'
+ note.textContent=different?'Keep every version of the flagged files. Archive details below.':'No size or CRC differences found in the selected listings. This cannot confirm that your backup is complete.'
  report.append(note)
  for(const item of results.slice(0,40)){
   const d=document.createElement('details'),s=document.createElement('summary')
   s.textContent=item.reason+' · '+item.path;d.append(s);d.open=report.children.length===1
   for(const r of item.rows.slice(0,20)){
    const line=document.createElement('code')
-   line.textContent=(r.part?'Part '+r.part+' · ':'')+r.archive+' #'+r.entry+' · '+r.bytes.toLocaleString()+' bytes · CRC '+r.crc
+   line.textContent=(r.part?'Selection '+r.part+' · ':'')+r.archive+' #'+r.entry+' · '+r.bytes.toLocaleString()+' bytes · CRC '+r.crc
    d.append(line)
   }
   report.append(d)
@@ -129,13 +202,13 @@ get('files').onchange=async ev=>{
    state.textContent='Reading directory '+(i+1)+' of '+files.length+'…'
    n+=await directory(file,r=>items.push({...r,part:i+1}),500000-n)
   }
-  show(items,false);document.dispatchEvent(new Event('ft-scan'))
+  chosenNames=files.map(file=>file.name);renderSeries();show(items,false);save.hidden=false;document.dispatchEvent(new Event('ft-scan'))
  }catch(e){state.textContent='Scan stopped. No partial results. '+e.message}
  finally{get('choose').disabled=get('sample').disabled=false}
 }
 save.onclick=()=>{
  const a=document.createElement('a');a.download='takeout-paths.json'
- a.href=URL.createObjectURL(new Blob([JSON.stringify({sample:state.textContent.startsWith('Sample'),results},null,2)],{type:'application/json'}))
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({sample:state.textContent.startsWith('Sample'),numbering,archives:chosenNames,results},null,2)],{type:'application/json'}))
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
 </script></html>

@@ -6,6 +6,16 @@
 
 The screen reads the ZIP central directories and groups exact paths, including JSON. Different recorded sizes or CRCs are reasons to inspect both copies. A matching CRC is insufficient to establish equality. Extract the parts separately and compare actual bytes before removing anything. Case-only differences, renamed paths and different folders are out of scope. Limit 500,000 entries total and 128 MiB directory data per ZIP.
 
+### Check for missing ZIP numbers in the downloaded tool
+
+Download [check-zips.html](check-zips.html) using GitHub’s **Download raw file** button, then open the saved HTML in a desktop browser. Select the original ZIPs. Enter the total number of ZIPs listed for that export. The count is optional and editable after scanning. This extra check runs in the offline copy.
+
+For example, if you select **takeout-A-001.zip** and **takeout-A-003.zip** and enter **4**, look for **2** and **4** on the download page. Without that total, only the gap at **2** is visible. Confirm the missing names before downloading again. Keep existing files separate.
+
+- Each exact filename prefix has its own sequence starting at 1. A final dash and 3 to 6 digits before .zip are required. A repeated number cannot fill a gap.
+- Several prefixes or unrecognized names such as browser copies ending in (1).zip disable the total check. Scanning still checks paths across all selected ZIPs.
+- These are filename clues only. An intact sequence does not establish a successful backup. The report includes private archive names, missing ranges, repeated numbers and conflicting paths. Keep it local.
+
 ### Reproduce a collision without private photos
 
 In a fresh directory, run `python make_fixture.py`. Select both generated ZIPs together in the checker, then reverse their order. Expect **10 entries, four repeated paths, three with differences** in either order.
