@@ -1,0 +1,141 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Check for conflicting paths across Google Photos Takeout ZIPs | FrameTally</title>
+<meta name="description" content="Before merging Google Takeout ZIPs, find exact paths with different file sizes or CRCs across parts. Free browser tool with local processing and a downloadable report.">
+<style>
+*{box-sizing:border-box}body{margin:0 auto;background:#f7f8f3;color:#153d34;font:16px/1.55 system-ui,sans-serif;max-width:965px;padding:0 5vw 50px}
+nav,section,header{padding:22px 0}nav,.actions{display:flex;gap:16px;align-items:center;flex-wrap:wrap}nav{justify-content:space-between;border-bottom:1px solid #bdd1c7}nav a:first-child{font-size:20px;text-decoration:none;font-weight:800}a{color:#105e50}header{padding-top:44px}h1{font-size:clamp(34px,5vw,56px);line-height:1.04;letter-spacing:-.048em;margin:15px 0 18px}h2{line-height:1.2}p{max-width:72ch;margin:10px 0}small{display:block;color:#436256;font-size:14px}strong{font-size:12px;letter-spacing:.13em}article{padding:22px;border:1px solid #b6d8c4;border-radius:18px;background:white;margin-bottom:18px}
+button,.btn{font:bold 16px system-ui;cursor:pointer;border-radius:10px;border:1px solid #125b48;background:transparent;padding:12px 18px;color:#125b48;text-decoration:none}
+.primary,.btn{background:#116b55;color:white}button:disabled{opacity:.6}#state{font-weight:600}#report{overflow-wrap:anywhere}details{padding:12px 0;border-top:1px solid #d1dfd9}summary{cursor:pointer;font-weight:600}code{display:block;font-size:14px;padding:6px 0}#help{border-top:1px solid #bdd1c7}#help .actions{margin:18px 0}#report p{background:#e2f5e9;padding:14px;border-radius:10px}.actions{margin-bottom:12px}#save{margin-top:10px}#state:empty{display:none}
+</style>
+<nav><a href="https://frametally.comet-mink-8698.chatgpt.site/?utm_source=github&amp;utm_campaign=offline">FrameTally</a><a href="https://frametally.comet-mink-8698.chatgpt.site/check-dates?utm_source=github&amp;utm_campaign=offline">Check sample dates ↗</a></nav>
+<header><strong>FREE TOOL &nbsp; / &nbsp; GOOGLE PHOTOS TAKEOUT</strong>
+<h1>Same path, different photos?</h1><p>Check before extracting multiple ZIPs into one folder. See which photos, videos and JSON records share a path but disagree in size or checksum.</p></header>
+<article><div class="actions"><input id="files" type="file" multiple accept=".zip" hidden><button id="choose" class="primary">Choose ZIPs</button><button id="sample">Try two sample ZIP listings</button></div>
+<small>Select independent ZIPs from one export together. The listings stay in this tab. No extraction, uploads or account. On the hosted page we count visits and actions without filenames, sizes or results.</small>
+<p role="status" id="state"></p><div id="report"></div><button id="save" hidden>Save local report (.json)</button></article>
+<section id="help"><strong>WHAT TO DO NEXT</strong><h2>Keep the archive name with every copy.</h2>
+<p>Extract each part to its own folder. If a path repeats with different sizes or CRCs, keep both files and their original sidecars. Check the capture dates before import. A matching size and CRC still needs a byte comparison before you treat copies as identical.</p>
+<p>For a few files on Windows, run <code>Get-FileHash -LiteralPath '.\part1\IMG.JPG', '.\part2\IMG.JPG' -Algorithm SHA256</code>in PowerShell with your own paths. Different hashes mean different bytes.</p>
+<p><b>Checking a whole backup?</b> FrameTally for Windows x64 compares ZIP originals against a local folder by SHA-256, saves missing copies separately and helps review JPEG dates. It cannot inspect a remote Immich server or automatically fix metadata.</p>
+<div class="actions"><a href="https://frametally.comet-mink-8698.chatgpt.site/?utm_source=github&amp;utm_campaign=offline" class="btn">See FrameTally · $9 once</a><a href="https://frametally.comet-mink-8698.chatgpt.site/demo?utm_source=github&amp;utm_campaign=offline">Open sample report</a></div>
+<small>Exact paths only, including case. Album and year folders are separate. This screen cannot flag every Windows naming conflict, prove media integrity or detect shifted JSON numbers. Common media extensions and JSON only. No split volumes or encrypted archives. Use the <a href="https://github.com/fengmang06-boop/takeout-sidecar-check">free source and offline version</a> to inspect locally. Reports include private paths.</small></section>
+<script>
+"use strict"
+const get=id=>document.getElementById(id)
+const u16=(v,p)=>v.getUint16(p,true),u32=(v,p)=>v.getUint32(p,true)
+function check(b){if(!b) throw Error('Unsupported or incomplete ZIP. Use separate, unencrypted ZIPs with UTF-8 or ASCII paths.')}
+function u64(v,p){let n=Number(v.getBigUint64(p,true));check(Number.isSafeInteger(n));return n}
+async function readAt(f,start,size){
+ check(start>=0&&size>=0&&start+size<=f.size)
+ const buf=await f.slice(start,start+size).arrayBuffer()
+ check(buf.byteLength===size)
+ return new DataView(buf)
+}
+async function directory(f,add,limit){
+ const offset=Math.max(0,f.size-65557),tail=await readAt(f,offset,f.size-offset)
+ let i=tail.byteLength-22
+ for(;i>=0;i--) if(u32(tail,i)===0x06054b50&&i+22+u16(tail,i+20)===tail.byteLength)break
+ check(i>=0&&u32(tail,i+4)===0&&u16(tail,i+8)===u16(tail,i+10))
+ let n=u16(tail,i+10),size=u32(tail,i+12),pos=u32(tail,i+16),end=offset+i
+ if(pos+size!==end||size===4294967295||pos===4294967295){
+  const loc=await readAt(f,end-20,20)
+  check(u32(loc,0)===0x07064b50&&u32(loc,4)===0&&u32(loc,16)===1)
+  end=u64(loc,8)
+  const z=await readAt(f,end,56)
+  check(u32(z,0)===0x06064b50&&u64(z,16)===0&&u64(z,24)===u64(z,32))
+  n=u64(z,32);size=u64(z,40);pos=u64(z,48)
+ }
+ if(n>limit||size>128*1024**2)throw Error('Try a smaller batch. Limit 500,000 entries total and 128 MiB of directory data per ZIP.')
+ check(pos+size===end&&n*46<=size)
+ const v=await readAt(f,pos,size),decoder=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true})
+ let p=0
+ for(let j=0;j<n;j++){
+  check(p+46<=size&&u32(v,p)===0x02014b50&&!(u16(v,p+8)&1)&&u16(v,p+34)===0)
+  const a=u16(v,p+28),b=u16(v,p+30),e=p+46+a+b,after=e+u16(v,p+32)
+  check(a>0&&after<=size)
+  const name=decoder.decode(new Uint8Array(v.buffer,p+46,a))
+  let bytes=u32(v,p+24)
+  if(bytes===4294967295){
+   let k=p+46+a,found=false
+   while(k+4<=e){
+    let length=u16(v,k+2);check(k+4+length<=e)
+    if(u16(v,k)===1){check(length>=8);bytes=u64(v,k+4);found=true;break}
+    k+=length+4
+   }
+   check(found)
+  }
+  if(/\.(jpe?g|jfif|png|heic|heif|webp|gif|dng|cr[23]|nef|arw|raw|mp4|mov|avi|mkv|m4v|3gp|tiff?|avif|json)$/i.test(name))
+    add({path:name,archive:f.name,entry:j+1,bytes,crc:u32(v,p+16).toString(16).padStart(8,'0')})
+  p=after
+ }
+ check(p===size)
+ return n
+}
+function group(input){
+ const paths=new Map()
+ for(const item of input){
+  let rows=paths.get(item.path)
+  if(!rows)paths.set(item.path,rows=[])
+  rows.push(item)
+ }
+ const result=[]
+ for(const [path,rows] of paths)if(rows.length>1){
+  const first=rows[0]
+  const reason=rows.some(x=>x.bytes!==first.bytes)?'Different sizes':rows.some(x=>x.crc!==first.crc)?'Different CRCs':'Same size and CRC'
+  result.push({path,reason,rows})
+ }
+ return result.sort((a,b)=>Number(a.reason==='Same size and CRC')-Number(b.reason==='Same size and CRC'))
+}
+const state=get('state'),save=get('save'),report=get('report')
+let results=[]
+function clearView(){report.replaceChildren();state.textContent='';save.hidden=true;results=[]}
+function show(items,example){
+ results=group(items)
+ const different=results.filter(x=>x.reason!=='Same size and CRC').length
+ state.textContent=(example?'Sample · ':'')+items.length.toLocaleString()+' media and JSON entries · '+results.length+' repeated paths · '+different+' with differences'
+ const note=document.createElement('p')
+ note.textContent=different?'Keep every version of the flagged files. Archive details below.':'No size or CRC differences found in repeated paths. This cannot confirm that your backup is complete.'
+ report.append(note)
+ for(const item of results.slice(0,40)){
+  const d=document.createElement('details'),s=document.createElement('summary')
+  s.textContent=item.reason+' · '+item.path;d.append(s);d.open=report.children.length===1
+  for(const r of item.rows.slice(0,20)){
+   const line=document.createElement('code')
+   line.textContent=(r.part?'Part '+r.part+' · ':'')+r.archive+' #'+r.entry+' · '+r.bytes.toLocaleString()+' bytes · CRC '+r.crc
+   d.append(line)
+  }
+  report.append(d)
+ }
+ if(results.length){report.append('Showing up to 40 paths and 20 entries each. Save the report for the complete list.');save.hidden=false}
+}
+get('sample').onclick=()=>{
+ clearView()
+ const items=[]
+ for(const i of [1,2]){
+  const archive='takeout-'+i+'-001.zip',path='Photos from 2024/IMG_0001.JPG'
+  items.push({path,archive,entry:1,bytes:2350000,crc:i===1?'9cce040b':'5ef5041a'},{path:path+'.json',archive,entry:2,bytes:473+i,crc:i===1?'af11004b':'fa35243e'})
+ }
+ show(items,true)
+}
+get('choose').onclick=()=>get('files').click()
+get('files').onchange=async ev=>{
+ const files=Array.from(ev.target.files);ev.target.value=''
+ if(!files.length)return
+ clearView()
+ get('choose').disabled=get('sample').disabled=true
+ try{
+  const items=[];let n=0
+  for(const [i,file] of files.entries()){
+   state.textContent='Reading directory '+(i+1)+' of '+files.length+'…'
+   n+=await directory(file,r=>items.push({...r,part:i+1}),500000-n)
+  }
+  show(items,false);document.dispatchEvent(new Event('ft-scan'))
+ }catch(e){state.textContent='Scan stopped. No partial results. '+e.message}
+ finally{get('choose').disabled=get('sample').disabled=false}
+}
+save.onclick=()=>{
+ const a=document.createElement('a');a.download='takeout-paths.json'
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({sample:state.textContent.startsWith('Sample'),results},null,2)],{type:'application/json'}))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+</script></html>

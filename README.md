@@ -1,5 +1,27 @@
 # Check numbered photos and JSON files in Google Takeout
 
+## Before you combine ZIP parts
+
+**[Check repeated paths in your browser](https://frametally.comet-mink-8698.chatgpt.site/check-zips?utm_source=github&utm_campaign=paths)** or download [check-zips.html](check-zips.html) and open it offline. Pick all independent parts from one export at once. No signup, extraction or file upload. This is useful when two export series use the same exact path for different files, as reported in [immich-go #1473](https://github.com/simulot/immich-go/issues/1473).
+
+The screen reads the ZIP central directories and groups exact paths, including JSON. Different recorded sizes or CRCs are reasons to inspect both copies. A matching CRC is insufficient to establish equality. Extract the parts separately and compare actual bytes before removing anything. Case-only differences, renamed paths and different folders are out of scope. Limit 500,000 entries total and 128 MiB directory data per ZIP.
+
+### Reproduce a collision without private photos
+
+In a fresh directory, run `python make_fixture.py`. Select both generated ZIPs together in the checker, then reverse their order. Expect **10 entries, four repeated paths, three with differences** in either order.
+
+| Path fragment | Expected listing |
+|---|---|
+| IMG_0001.JPG | Same size, different CRCs |
+| IMG_0001.JPG.supplemental-metadata.json | Same size, different CRCs |
+| SIZE.JPG | Different sizes |
+| COPY.JPG | Same size and CRC |
+| Album 1 and Album 2 | Independent paths, no collision |
+
+These are test bytes for ZIP listings only. They cannot be imported as photos. The report contains private file paths if run on a real library. Keep it local.
+
+## Check numbering inside folders
+
 When a folder contains IMG.jpg and IMG(1).jpg, a file named IMG.jpg.supplemental-metadata(1).json can look like an obvious match. An extra JSON record can shift the counters. [A real example from an importer issue](https://github.com/simulot/immich-go/issues/1546) inspired this small read-only checker.
 
 ## Run locally
