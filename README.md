@@ -1,4 +1,4 @@
-# Check numbered photos and JSON files in Google Takeout
+# Proofroll · Check numbered photos and JSON files in Google Takeout
 
 ## Before you combine ZIP parts
 
