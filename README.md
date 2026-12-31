@@ -6,6 +6,14 @@
 
 The screen reads the ZIP central directories and groups exact paths, including JSON. Different recorded sizes or CRCs are reasons to inspect both copies. A matching CRC is insufficient to establish equality. Extract the parts separately and compare actual bytes before removing anything. Case-only differences, renamed paths and different folders are out of scope. Limit 500,000 entries total and 128 MiB directory data per ZIP.
 
+### A second export needs its own count
+
+Try the [free filename check](https://proofroll.comet-mink-8698.chatgpt.site/?utm_source=github#check) before extracting. For example, you have parts 001 and 003 of export A and its download list says four. Look for 002 and 004. Re-selecting files with the same numbered prefix keeps your count. Switching to export B with only 001 and 002 clears the old count. Confirm B's own total before deciding whether a part is missing.
+
+- Check one export at a time. If the prefixes are identical across two separate jobs, clear the previous count yourself. Names alone cannot distinguish those jobs.
+- Zero-byte parts do not fill a gap in the online filename check. For a long list, save the checklist for the full missing ranges. The downloaded path checker instead stops if it cannot read a ZIP directory.
+- The online check reads names and sizes. The offline tool below reads ZIP directories. Keep your original ZIPs. The reports can contain private filenames and should stay on your device.
+
 ### Check for missing ZIP numbers in the downloaded tool
 
 Download [check-zips.html](check-zips.html) using GitHub’s **Download raw file** button, then open the saved HTML in a desktop browser. Select the original ZIPs. Enter the total number of ZIPs listed for that export. The count is optional and editable after scanning. This extra check runs in the offline copy.

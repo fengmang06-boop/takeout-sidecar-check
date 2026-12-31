@@ -134,7 +134,15 @@ function checkSeries(names,value){
  if(!expected)warnings.push('Without a usable total, missing files after the highest number cannot be detected.')
  return {expected,groups,unknown,warnings}
 }
-let chosenNames=[],numbering=null
+let chosenNames=[],numbering=null,previousSeries,changedExport=false
+function switchExport(files){
+ const probe=checkSeries(files.map(f=>f.name),'')
+ const key=probe.groups.length===1&&!probe.unknown.length?probe.groups[0].prefix:null
+ const input=get('expected')
+ changedExport=Boolean(input.value.trim()&&previousSeries!==undefined&&(!key||key!==previousSeries))
+ if(changedExport)input.value=''
+ previousSeries=key
+}
 function renderSeries(){
  const panel=get('series')
  panel.replaceChildren()
@@ -142,6 +150,7 @@ function renderSeries(){
  const input=get('expected')
  numbering=checkSeries(chosenNames,input.value.trim())
  const {groups,warnings}=numbering
+ if(changedExport)warnings.unshift('Total cleared for a changed or mixed export. Enter the count from the new download list.')
  const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;panel.append(el)}
  const issues=groups.some(g=>g.gaps.length||g.duplicates.length)||warnings.length
  panel.classList.toggle('review',Boolean(issues))
@@ -157,7 +166,7 @@ function renderSeries(){
  for(const line of warnings)add('div',line)
  add('small','Check the original export list. Names alone cannot verify the contents of a ZIP.')
 }
-get('expected').addEventListener('input',renderSeries)
+get('expected').addEventListener('input',()=>{changedExport=false;renderSeries()})
 
 const state=get('state'),save=get('save'),report=get('report')
 let results=[]
@@ -182,6 +191,7 @@ function show(items,example){
  if(results.length){report.append('Showing up to 40 paths and 20 entries each. Save the report for the complete list.');save.hidden=false}
 }
 get('sample').onclick=()=>{
+ previousSeries=undefined;changedExport=false;get('expected').value=''
  clearView()
  const items=[]
  for(const i of [1,2]){
@@ -194,6 +204,7 @@ get('choose').onclick=()=>get('files').click()
 get('files').onchange=async ev=>{
  const files=Array.from(ev.target.files);ev.target.value=''
  if(!files.length)return
+ switchExport(files)
  clearView()
  get('choose').disabled=get('sample').disabled=true
  try{
