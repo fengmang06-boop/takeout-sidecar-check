@@ -24,26 +24,49 @@ def compare(entries):
         if n and (n > 1 or len(rows)-n > 1):
             yield name, rows
 
-def entries(paths):
-    for path in dict.fromkeys(paths):
+def entries(paths, *, numbered=False):
+    for part, path in enumerate(dict.fromkeys(paths), 1):
         with zipfile.ZipFile(path) as z:
-            for member in z.infolist():
+            for position, member in enumerate(z.infolist(), 1):
                 if not member.is_dir():
-                    yield path.name, member.filename
+                    source = (part, position, path.name) if numbered else path.name
+                    yield source, member.filename
+
+def report(paths, counts_only=False):
+    # Finish reading all directories before returning any part of a report.
+    paths = list(dict.fromkeys(paths))
+    groups = list(compare(entries(paths, numbered=True)))
+    lines = []
+    media = sidecars = 0
+    for key, rows in groups:
+        if not counts_only:
+            lines.append("Group " + ascii(key))
+        for kind, (part, index, name), path in rows:
+            if kind == "media":
+                media += 1
+            else:
+                sidecars += 1
+            if not counts_only:
+                lines.append(f"  {kind} ZIP {part} entry {index} {ascii(name)} {ascii(path)}")
+    lines.append(f"{len(paths)} ZIP{'s' if len(paths) != 1 else ''} read. "
+                 f"{len(groups)} group{'s' if len(groups) != 1 else ''} to review.")
+    lines.append(f"Review groups contain {media} media "
+                 f"{'entry' if media == 1 else 'entries'} and {sidecars} JSON "
+                 f"{'entry' if sidecars == 1 else 'entries'}.")
+    lines.append("Names alone cannot prove a pairing. Zero groups does not verify a backup.")
+    return "\n".join(lines)
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--counts-only", action="store_true",
+                        help="omit filenames and paths from the report")
     parser.add_argument("zips", nargs="+", type=Path)
     args = parser.parse_args()
     try:
-        groups = list(compare(entries(args.zips)))
-    except (OSError, zipfile.BadZipFile, ValueError) as exc:
-        parser.error(ascii(str(exc)))
-    for key, rows in groups:
-        print("\nGroup", ascii(key))
-        for kind, part, path in rows:
-            print(" ", kind, ascii(part), ascii(path))
-    print(f"\n{len(groups)} groups to review. Names alone cannot prove a pairing.")
+        result = report(args.zips, args.counts_only)
+    except (OSError, zipfile.BadZipFile, ValueError, NotImplementedError):
+        parser.error("Cannot read every ZIP directory. Check each file separately. No report produced.")
+    print(result)
 
 if __name__ == "__main__":
     main()

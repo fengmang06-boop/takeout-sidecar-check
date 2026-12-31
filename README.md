@@ -71,6 +71,27 @@ python frametally-check.py part-001.zip part-002.zip
 
 This only reads the ZIP directory and prints groups with more than one media entry or several sidecars for the same base name. It handles common numbered and -edited names in one relative folder, including members split across different archives. It does not extract or change files. Output contains private paths. Keep it local.
 
+### When two parts have the same filename
+
+If two folders each contain a file called `takeout.zip`, keep both originals in place. To see counts without printing your filenames, run the script in a local terminal with Python 3.9 or newer.
+
+```sh
+python frametally-check.py --counts-only "first/takeout.zip" "second/takeout.zip"
+```
+
+For a private, detailed view, repeat the command without `--counts-only`. **ZIP 1** means the first distinct input path, and **ZIP 2** means the second. Entry numbers start at 1 in the recorded ZIP directory, including folder entries. Two identical paths in a single ZIP can have different entry numbers. Some archive viewers sort the listing differently. Keep the detailed output local.
+
+To check the result without any photos, put [make_fixture.py](make_fixture.py) and [frametally-check.py](frametally-check.py) in an empty folder, then run these commands.
+
+```sh
+python make_fixture.py
+python frametally-check.py --counts-only takeout-20261201T120000Z-1-001.zip takeout-20261201T120000Z-2-001.zip
+```
+
+Expect **3 groups** containing **6 media entries and 2 JSON entries**. The [browser path check](https://proofroll.comet-mink-8698.chatgpt.site/check-zips?utm_source=github&utm_campaign=paths) counts four repeated paths in these same ZIPs. The difference comes from IMG_0001.JPG and its JSON sidecar. They have two separate paths and belong to one filename group.
+
+Counts cover review groups only. A group can have several possible pairings. A zero count cannot establish that a migration worked. The script reads directory listings only and stops without a report if any ZIP directory is unreadable. The counts option omits names from the report. Your terminal history may still contain the paths you typed. Keep the original files and review privately before making changes.
+
 ## A small reproduction
 
 Run `python test_check.py`. The test uses synthetic filenames, including an example with three originals, an edit and four sidecars. A match in the list means “inspect this group”, not that the export is broken. Truncated names, localized suffixes and unsupported media extensions can be missed. Always keep backups.
