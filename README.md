@@ -4,7 +4,22 @@
 
 **[Check repeated paths in your browser](https://proofroll.comet-mink-8698.chatgpt.site/check-zips?utm_source=github&utm_campaign=paths)** or download [check-zips.html](check-zips.html) and open it offline. Pick all independent parts from one export at once. No signup, extraction or file upload. This is useful when two export series use the same exact path for different files, as reported in [immich-go #1473](https://github.com/simulot/immich-go/issues/1473).
 
-The screen reads the ZIP central directories and groups exact paths, including JSON. Different recorded sizes or CRCs are reasons to inspect both copies. A matching CRC is insufficient to establish equality. Extract the parts separately and compare actual bytes before removing anything. Case-only differences, renamed paths and different folders are out of scope. Limit 500,000 entries total and 128 MiB directory data per ZIP.
+The screen reads the ZIP central directories and groups exact paths, including JSON. Different recorded sizes or CRCs are reasons to inspect both copies. A matching CRC is insufficient to establish equality. Extract the parts separately and compare actual bytes before removing anything. Renamed files and unrelated folders are outside this check. Limit 500,000 entries total and 128 MiB directory data per ZIP.
+
+### Check letter case before extracting
+
+Try the [two sample ZIP listings](https://proofroll.comet-mink-8698.chatgpt.site/check-zips?utm_source=github&utm_campaign=paths) without choosing any files. Look for two exact repeats and one case warning. You can also run this example in the downloaded HTML.
+
+| ZIP | Recorded path |
+|---|---|
+| Part 1 | `Photos from 2024/Lake.JPG` |
+| Part 2 | `Photos from 2024/lake.jpg` |
+
+On a drive that ignores letter case, extracting both into the same folder can put the second file in the first file's place. Keep the original ZIPs, use a fresh folder for each part and decline overwrite prompts. If the warning says **Inside one ZIP**, separate folders per part are insufficient. Inspect the entries individually before extraction. Preserve each photo with its own metadata.
+
+The new check compares the entire recorded path, treating A through Z like a through z. It includes folder names and JSON sidecars. Different folders such as Album and Archive stay separate. The check does not simulate operating system rules for accented letters, Unicode normalization, trailing spaces or reserved names.
+
+In the local report, `results` contains exact repeats. The separate `caseGroups` list keeps the original spelling, ZIP selection number and entry number. A path may appear in both lists. Never add those counts to estimate lost files. Keep the report private.
 
 ### A second export needs its own count
 
