@@ -1,5 +1,7 @@
 # Proofroll · Check numbered photos and JSON files in Google Takeout
 
+**What could get overwritten?** Two ZIPs contain `Photos/IMG_001.jpg` with different contents. Extracting both into one folder could replace a photo. [Check the ZIP paths first](https://proofroll.comet-mink-8698.chatgpt.site/check-zips?utm_source=github&utm_campaign=overwrite). Keep both originals, extract to separate folders and compare the files before deciding what to keep. A matching path alone cannot prove the photos are identical.
+
 ## Before you combine ZIP parts
 
 **[Check repeated paths in your browser](https://proofroll.comet-mink-8698.chatgpt.site/check-zips?utm_source=github&utm_campaign=paths)** or download [check-zips.html](check-zips.html) and open it offline. Pick all independent parts from one export at once. No signup, extraction or file upload. This is useful when two export series use the same exact path for different files, as reported in [immich-go #1473](https://github.com/simulot/immich-go/issues/1473).
